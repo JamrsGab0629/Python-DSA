@@ -4,10 +4,52 @@
 #include <string>
 #include <sstream>
 #include <algorithm>
-
+#include <climits>
 
 omp_lock_t s;
 const int N = 200000;
+long long sumNumbers(const std::string &text){
+    std::istringstream numbers(text);
+    long long total = 0;
+    int x;
+
+    while(numbers >> x){
+        total += x;
+    }
+
+
+    return total;
+
+}
+
+int countNums(const std::string &text){
+    std::istringstream numbers(text);
+    int count = 0;
+    int x;
+
+    while(numbers >> x){
+        count++;
+    }
+
+
+    return count;
+
+}
+
+
+void minMax(std::string &text,int &largest,int &smallest){
+    std::istringstream numbers(text);
+
+    largest = INT_MAX;
+    smallest = INT_MIN;
+    int x;
+    while (numbers >> x)
+    {
+        if(x > largest) largest = x;
+        if(x < smallest) smallest = x;
+    }
+    
+}
 void writer(int d){
     std::string piece = std::to_string(d) + " ";
     std::string text;
@@ -37,7 +79,9 @@ int reader(){
 
     omp_unset_lock(&s);
 
-    return std::count(text.begin(),text.end() , ' ');
+    // return std::count(text.begin(),text.end() , ' ');
+
+    return sumNumbers(text);
 
 }
 
@@ -67,8 +111,9 @@ omp_init_lock(&s);
     // }
 }
 #pragma omp parallel for
-for (int i = 0; i < 1000; i++) {
+for (int i = 0; i < 100; i++) {
     int result = reader();
+    std::cout << "The results " << result << std::endl;
     
 }
 
