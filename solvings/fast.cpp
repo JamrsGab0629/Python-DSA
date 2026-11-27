@@ -6,6 +6,48 @@
 
 
 omp_lock_t s;
+int readers = 0;
+bool write = false;
+
+
+void startRead(){
+    
+    while(true){
+    omp_set_lock(&s);
+    if(write == false){
+        readers++;
+        omp_unset_lock(&s);
+        return;
+
+    }
+    omp_unset_lock(&s);
+   
+}
+}
+void endRead(){
+    omp_set_lock(&s);
+    readers--;
+    omp_unset_lock(&s);
+}
+
+void startWrite(){
+  
+    while(true){
+      omp_set_lock(&s);
+    if(readers == 0 && write == false){
+        write == true;
+        omp_unset_lock(&s);
+        return;
+        }
+        omp_unset_lock(&s);
+    }
+}
+
+void endWrite(){
+    omp_set_lock(&s);
+    write = false;
+    omp_unset_lock(&s);
+}
 
 void writer(int d){
     int n = 100;
@@ -38,7 +80,7 @@ int reader(){
 }
 
 
-// writer() and reader() go here, exactly as before
+
 
 int main() {
     omp_init_lock(&s);
@@ -50,21 +92,27 @@ int main() {
     #pragma omp parallel sections 
     {
         #pragma omp section
-        {
+        {       
+            startRead();
             for (int i = 0; i < 100; i++) {
                 int result = reader();
                 if (result != 100) {
                     std::cout << "torn read: " << result << "\n";
                 }
+
             }
+            endRead();
         }
 
         #pragma omp section
         {
+            startWrite();
             for (int i = 100; i < 200; i++) {
                 writer(i);
             }
+             endWrite();
         }
+       
     }
 
     double end = omp_get_wtime();
