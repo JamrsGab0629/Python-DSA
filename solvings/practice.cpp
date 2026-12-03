@@ -1,126 +1,93 @@
 #include <iostream>
 #include <omp.h>
-#include <fstream>
-#include <string>
 #include <sstream>
-#include <algorithm>
+#include <string>
 #include <climits>
+#include <fstream>
+#include <algorithm>
+
 
 omp_lock_t s;
-const int N = 200000;
-long long sumNumbers(const std::string &text){
-    std::istringstream numbers(text);
-    long long total = 0;
-    int x;
 
-    while(numbers >> x){
-        total += x;
-    }
-
-
-    return total;
-
-}
-
-int countNums(const std::string &text){
+int counts(std::string &text){
     std::istringstream numbers(text);
     int count = 0;
     int x;
-
     while(numbers >> x){
         count++;
     }
 
 
+
     return count;
-
 }
-
-
-void minMax(std::string &text,int &largest,int &smallest){
+long long sum(std::string &text){
     std::istringstream numbers(text);
-
-    largest = INT_MAX;
-    smallest = INT_MIN;
+    long long sum = 0;
     int x;
-    while (numbers >> x)
-    {
-        if(x > largest) largest = x;
-        if(x < smallest) smallest = x;
+    while(numbers >> x){
+        sum += x;
     }
-    
+    return sum;
 }
+
+
 void writer(int d){
     std::string piece = std::to_string(d) + " ";
     std::string text;
-
-    text.reserve(N * piece.size());
-    for(int i = 0; i < N; i++){
+    int n = 2000000;
+    text.reserve(n * piece.size());
+    for(int i = 0; i < n; i++){
         text += piece;
-    }   
+    }
     omp_set_lock(&s);
     std::ofstream out("sample.txt");
     out << text;
     out.close();
     omp_unset_lock(&s);
-
+    
 }
 
-int reader(){
+int reader(int d){
+    
     std::string text;
     omp_set_lock(&s);
     std::ifstream in("sample.txt",std::ios::binary | std::ios::ate);
     std::streamsize size = in.tellg();
     in.seekg(0);
     text.resize(size);
-
     in.read(&text[0],size);
     in.close();
-
     omp_unset_lock(&s);
+    
 
-    // return std::count(text.begin(),text.end() , ' ');
-
-    return sumNumbers(text);
+    
+    return counts(text);
 
 }
 
 
 int main(){
-omp_init_lock(&s);
-  writer(0);
-
-  double start = omp_get_wtime();
-#pragma omp parallel sections
-{
-    #pragma omp section
+    omp_init_lock(&s);
+    writer(0);
+    double t1 = omp_get_wtime();
+    #pragma omp parallel sections
     {
-        for(int i = 0; i < 100; i++){
-            writer(i);
+        #pragma omp section
+        {
+            for(int i = 0; i < 100; i++){
+                writer(i);
+            }
+        }
+        #pragma omp section
+        {
+            for(int i = 0; i < 200; i++){
+                int result = reader(i);
+                if(result != 200000) std::cout << "The result is not 100 " << std::endl;
+            }
         }
     }
-    // #pragma omp section
-    // {
-    //     for(int i = 0; i < 200; i++){
-    //         int result = reader();
-    //         if(result != 200){
-    //             std::cout << "The result was not 200" << result << "\n";
-               
-    //         }
-    //     }
-    // }
-}
-#pragma omp parallel for
-for (int i = 0; i < 100; i++) {
-    int result = reader();
-    std::cout << "The results " << result << std::endl;
-    
-}
-
- double end = omp_get_wtime();
-    std::cout << "total time: " << end - start << " s\n";
-
-
-
+    std::cout << "The time is " <<  omp_get_wtime() - t1 << std::endl;
+    omp_destroy_lock(&s);
     return 0;
 }
